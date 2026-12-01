@@ -65,7 +65,13 @@ def validate(text: str) -> int:
     if "data" not in payload:
         raise PayloadValidationError("Fetched object has keys "
                                     f"{list(payload)}")
-    count = len(payload["data"])
+    records = payload["data"]
+    if not isinstance(records, list):
+        raise PayloadValidationError(
+            "Returned records object is of type "
+            f"{type(records).__name__}, should be list."
+        )
+    count = len(records)
     return count
 
 
@@ -82,11 +88,19 @@ def main(argv: list[str] | None = None) -> int:
         "--start",
         type=datetime.date.fromisoformat,
         default=None,
+        help=(
+            "Select the start date of data you want to fetch. "
+            f"Defaults to {TRAILING_WINDOW - 1} days before the end date"
+        ),
     )
     parser.add_argument(
         "--end",
         type=datetime.date.fromisoformat,
         default=None,
+        help=(
+            "End date (inclusive) for the data you want to fetch. "
+            f"Default is {snapshot_date - datetime.timedelta(days=1)}"
+        ),
     )
     args = parser.parse_args(argv)
     dataset = args.datasets
@@ -128,15 +142,15 @@ def main(argv: list[str] | None = None) -> int:
                 "Successfully fetched and wrote %s %s records from %s - %s in %.2fs",
                 count,
                 dataset,
-                start_date,
-                end_date,
+                start,
+                end,
                 elapsed,
             )
         except Exception:
             logger.exception("Ingestion failed for %s - %s", start, end)
             failures.append((start, end))
     if failures:
-        logger.error("The following datasets failed: %s", failures)
+        logger.error("The following chunks failed: %s", failures)
         return 1
     return 0
     

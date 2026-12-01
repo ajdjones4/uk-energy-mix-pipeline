@@ -61,6 +61,9 @@ def test_validation_raises(test_input, expected):
     with pytest.raises(expected):
         carbon_intensity.validate(test_input)
 
+def test_validaton_pass():
+    assert carbon_intensity.validate(GOOD_PAYLOAD) == 48
+
 def test_build_source():
     assert carbon_intensity.build_url(source, 
                                       start_date, 

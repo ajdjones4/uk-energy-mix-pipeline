@@ -23,9 +23,10 @@ SOURCE_NAME = "carbon_intensity"
 SOURCE_URL = "https://api.carbonintensity.org.uk/intensity"
 DATASET = "national-intensity"
 HEADERS = {"Accept": "application/json"}
-WINDOW = 1 # day
+TRAILING_WINDOW = 7 # days 
 RATE_LIMIT = 1
 UTC = "UTC"
+CHUNK_LENGTH = 14 # days (API Constant)
 
 logger = logging.getLogger(__name__)
 
@@ -72,11 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     snapshot_date = datetime.datetime.now(datetime.UTC).date()
     parser = argparse.ArgumentParser()
     parser.add_argument(
-            "--datasets",
-            nargs="+",
-            default=DATASET,
-            help="Optionally select which datasets you would like to fetch. Default is all",
-        )
+        "--datasets",
+        nargs="+",
+        default=DATASET,
+        help="Optionally select which datasets you would like to fetch. Default is all",
+    )
     parser.add_argument(
         "--start",
         type=datetime.date.fromisoformat,
@@ -87,20 +88,12 @@ def main(argv: list[str] | None = None) -> int:
         type=datetime.date.fromisoformat,
         default=None,
     )
-    parser.add_argument(
-        "--window",
-        type=int,
-        default=WINDOW
-    )
     args = parser.parse_args(argv)
     dataset = args.datasets
-    window = args.window
-    if not 0 < window <= 14:
-        parser.error("Window must be between 1 and 14 inclusive")
-    start_date, end_date = date_window(snapshot_date, window, args.start, args.end)
+    start_date, end_date = date_window(snapshot_date, TRAILING_WINDOW, args.start, args.end)
     if start_date > end_date:
         parser.error("Start date cannot be after end date")
-    dates = chunk_dates(start_date, end_date, window)
+    dates = chunk_dates(start_date, end_date, CHUNK_LENGTH)
     failures = []
     for i, (start, end) in enumerate(dates):
         if i > 0:

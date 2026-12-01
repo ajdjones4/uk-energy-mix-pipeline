@@ -1,5 +1,4 @@
 import datetime
-import json
 from pathlib import Path
 
 import pytest
@@ -15,9 +14,12 @@ end_date = datetime.date.fromisoformat("2026-08-07")
 source = carbon_intensity.SOURCE_URL
 url = f"{source}/2026-08-07T00:00Z/2026-08-08T00:00Z"
 FIXTURES = Path(__file__).parent / "fixtures" / "carbon_intensity"
-GOOD_PAYLOAD = (FIXTURES / "range_2026-08-07_2026-08-07.json").read_text(encoding="utf-8")
+GOOD_PAYLOAD = (FIXTURES / "range_2026-08-07_2026-08-07.json").read_text(
+    encoding="utf-8"
+)
 BAD_PAYLOAD = (FIXTURES / "intensity_day_truncated.json").read_text(encoding="utf-8")
 carbon_intensity.fetch.retry.wait = wait_none()
+
 
 @responses.activate
 def test_fetch_returns_body():
@@ -48,6 +50,7 @@ def test_fetch_retries_503():
         carbon_intensity.fetch(url)
     assert len(responses.calls) == 3
 
+
 @pytest.mark.parametrize(
     ("test_input", "expected"),
     [
@@ -55,16 +58,19 @@ def test_fetch_retries_503():
         ("[]", PayloadValidationError),
         ('{"foo": []}', PayloadValidationError),
     ],
-    ids=["bad payload", "not json", "doesnt contain data"]
+    ids=["bad payload", "not json", "doesnt contain data"],
 )
 def test_validation_raises(test_input, expected):
     with pytest.raises(expected):
         carbon_intensity.validate(test_input)
 
+
 def test_validaton_pass():
     assert carbon_intensity.validate(GOOD_PAYLOAD) == 48
 
+
 def test_build_source():
-    assert carbon_intensity.build_url(source, 
-                                      start_date, 
-                                      end_date) == "https://api.carbonintensity.org.uk/intensity/2026-08-07T00:30Z/2026-08-08T00:00Z"
+    assert (
+        carbon_intensity.build_url(source, start_date, end_date)
+        == "https://api.carbonintensity.org.uk/intensity/2026-08-07T00:30Z/2026-08-08T00:00Z"
+    )

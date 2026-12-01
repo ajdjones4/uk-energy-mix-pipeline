@@ -1,4 +1,3 @@
-import argparse
 import datetime
 import json
 import logging
@@ -73,12 +72,16 @@ def validate(text: str) -> int:
     except json.JSONDecodeError as err:
         raise PayloadValidationError("NESO payload wasn't valid JSON") from err
     if not isinstance(payload, dict):
-        raise PayloadValidationError(f"Fetched object is of type {type(payload).__name__}")
+        raise PayloadValidationError(
+            f"Fetched object is of type {type(payload).__name__}"
+        )
     if "success" not in payload:
         raise PayloadValidationError(f"Fetched object has keys {list(payload)}")
     if not payload["success"]:
         error_message = payload.get("error", "no error message returned")
-        raise PayloadValidationError(f"Payload return failed with error message: {error_message}")
+        raise PayloadValidationError(
+            f"Payload return failed with error message: {error_message}"
+        )
     if "result" not in payload:
         raise PayloadValidationError("Payload missing results")
     if "records" not in payload["result"]:
@@ -99,7 +102,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = parser_config.init_parser(DATASETS, TRAILING_WINDOW, snapshot_date)
     args = parser.parse_args(argv)
     datasets = args.datasets
-    start_date, end_date = date_window(snapshot_date, TRAILING_WINDOW, args.start, args.end)
+    start_date, end_date = date_window(
+        snapshot_date, TRAILING_WINDOW, args.start, args.end
+    )
     if start_date > end_date:
         parser.error("Start date cannot be after the end date.")
     failures = []
@@ -108,11 +113,11 @@ def main(argv: list[str] | None = None) -> int:
         if i > 0:
             sleep(RATE_LIMIT)
         logger.info(
-            "Fetching data from %s %s - %s on %s", 
-            name, 
-            start_date, 
-            end_date, 
-            snapshot_date
+            "Fetching data from %s %s - %s on %s",
+            name,
+            start_date,
+            end_date,
+            snapshot_date,
         )
         try:
             t0 = perf_counter()

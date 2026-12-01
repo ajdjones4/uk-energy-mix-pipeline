@@ -126,6 +126,3 @@ def test_validation_raises(test_input, expected):
 def test_validate_CKAN_error():
     with pytest.raises(PayloadValidationError, match="does not exist"):
         neso.validate(PAYLOAD_409)
-
-
-

@@ -1,4 +1,3 @@
-import argparse
 import datetime
 import json
 import logging
@@ -13,35 +12,39 @@ from tenacity import (
     wait_random_exponential,
 )
 
+from uk_energy_mix.dates import chunk_dates, date_window, expected_records
 from uk_energy_mix.exceptions import PayloadValidationError
 from uk_energy_mix.ingest import http, parser_config
 from uk_energy_mix.log_config import setup_logging
 from uk_energy_mix.storage import file_path, write
-from uk_energy_mix.dates import date_window, expected_records, chunk_dates
 
 SOURCE_NAME = "carbon_intensity"
 SOURCE_URL = "https://api.carbonintensity.org.uk/intensity"
 DATASET = "national-intensity"
 HEADERS = {"Accept": "application/json"}
-TRAILING_WINDOW = 7 # days 
+TRAILING_WINDOW = 7  # days
 RATE_LIMIT = 1
 UTC = "UTC"
-CHUNK_LENGTH = 14 # days (API Constant)
+CHUNK_LENGTH = 14  # days (API Constant)
 
 logger = logging.getLogger(__name__)
 
-def build_url(source: str, 
-              start_date: datetime.date, 
-              end_date: datetime.date) -> str:
+
+def build_url(source: str, start_date: datetime.date, end_date: datetime.date) -> str:
     """Build URL to query REST API. Make end date exclusive, start datetime 00:30 and both dates ISO8601."""
     end_date_exclusive = end_date + datetime.timedelta(days=1)
-    start_datetime = datetime.datetime.combine(start_date, datetime.time.min, tzinfo=datetime.UTC)
+    start_datetime = datetime.datetime.combine(
+        start_date, datetime.time.min, tzinfo=datetime.UTC
+    )
     start_date_corrected = start_datetime + datetime.timedelta(minutes=30)
-    end_datetime = datetime.datetime.combine(end_date_exclusive, datetime.time.min, tzinfo=datetime.UTC)
-    start_date_string = start_date_corrected.strftime('%Y-%m-%dT%H:%MZ')
-    end_date_string = end_datetime.strftime('%Y-%m-%dT%H:%MZ')
-    url = (f"{source}/{start_date_string}/{end_date_string}")
+    end_datetime = datetime.datetime.combine(
+        end_date_exclusive, datetime.time.min, tzinfo=datetime.UTC
+    )
+    start_date_string = start_date_corrected.strftime("%Y-%m-%dT%H:%MZ")
+    end_date_string = end_datetime.strftime("%Y-%m-%dT%H:%MZ")
+    url = f"{source}/{start_date_string}/{end_date_string}"
     return url
+
 
 fetch = retry(
     stop=stop_after_attempt(3),
@@ -58,13 +61,14 @@ def validate(text: str) -> int:
         payload = json.loads(text)
     except json.JSONDecodeError as err:
         raise PayloadValidationError(
-            "Carbon Intensity payload wasn't valid JSON") from err
+            "Carbon Intensity payload wasn't valid JSON"
+        ) from err
     if not isinstance(payload, dict):
-        raise PayloadValidationError("Fetched object is of type "
-                                    f"{type(payload).__name__}")
+        raise PayloadValidationError(
+            f"Fetched object is of type {type(payload).__name__}"
+        )
     if "data" not in payload:
-        raise PayloadValidationError("Fetched object has keys "
-                                    f"{list(payload)}")
+        raise PayloadValidationError(f"Fetched object has keys {list(payload)}")
     records = payload["data"]
     if not isinstance(records, list):
         raise PayloadValidationError(
@@ -80,7 +84,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = parser_config.init_parser(DATASET, TRAILING_WINDOW, snapshot_date)
     args = parser.parse_args(argv)
     dataset = args.datasets
-    start_date, end_date = date_window(snapshot_date, TRAILING_WINDOW, args.start, args.end)
+    start_date, end_date = date_window(
+        snapshot_date, TRAILING_WINDOW, args.start, args.end
+    )
     if start_date > end_date:
         parser.error("Start date cannot be after end date")
     dates = chunk_dates(start_date, end_date, CHUNK_LENGTH)
@@ -89,11 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         if i > 0:
             sleep(RATE_LIMIT)
         logger.info(
-            "Fetching data from %s %s - %s on %s",
-            dataset, 
-            start, 
-            end, 
-            snapshot_date
+            "Fetching data from %s %s - %s on %s", dataset, start, end, snapshot_date
         )
         try:
             t0 = perf_counter()
@@ -129,10 +131,9 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("The following chunks failed: %s", failures)
         return 1
     return 0
-    
+
 
 if __name__ == "__main__":
     setup_logging()
     code = main()
     sys.exit(code)
-

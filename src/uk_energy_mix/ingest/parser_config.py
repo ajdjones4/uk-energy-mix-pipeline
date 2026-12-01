@@ -2,6 +2,7 @@ import argparse
 import datetime
 
 def init_parser(DATASET: list, TRAILING_WINDOW: int, snapshot_date: datetime.date):
+    """Initialise the dataset/date parser for the ingestion scripts."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--datasets",
@@ -28,5 +29,3 @@ def init_parser(DATASET: list, TRAILING_WINDOW: int, snapshot_date: datetime.dat
         ),
     )
     return parser
-    
-    #args = parser.parse_args(argv)

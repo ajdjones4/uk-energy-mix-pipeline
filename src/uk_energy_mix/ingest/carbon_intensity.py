@@ -14,7 +14,7 @@ from tenacity import (
 )
 
 from uk_energy_mix.exceptions import PayloadValidationError
-from uk_energy_mix.ingest import http
+from uk_energy_mix.ingest import http, parser_config
 from uk_energy_mix.log_config import setup_logging
 from uk_energy_mix.storage import file_path, write
 from uk_energy_mix.dates import date_window, expected_records, chunk_dates
@@ -77,31 +77,7 @@ def validate(text: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     snapshot_date = datetime.datetime.now(datetime.UTC).date()
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--datasets",
-        nargs="+",
-        default=DATASET,
-        help="Optionally select which datasets you would like to fetch. Default is all",
-    )
-    parser.add_argument(
-        "--start",
-        type=datetime.date.fromisoformat,
-        default=None,
-        help=(
-            "Select the start date of data you want to fetch. "
-            f"Defaults to {TRAILING_WINDOW - 1} days before the end date"
-        ),
-    )
-    parser.add_argument(
-        "--end",
-        type=datetime.date.fromisoformat,
-        default=None,
-        help=(
-            "End date (inclusive) for the data you want to fetch. "
-            f"Default is {snapshot_date - datetime.timedelta(days=1)}"
-        ),
-    )
+    parser = parser_config.init_parser(DATASET, TRAILING_WINDOW, snapshot_date)
     args = parser.parse_args(argv)
     dataset = args.datasets
     start_date, end_date = date_window(snapshot_date, TRAILING_WINDOW, args.start, args.end)

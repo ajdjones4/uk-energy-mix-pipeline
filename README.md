@@ -6,11 +6,10 @@ UK Energy Mix Pipeline Portfolio Project. A project building an end-to-end data 
 
 ### Done
 
-Ingestion scripts written in Python with associated tests to fetch JSON data from the NESO Carbon Intensity API and the NESO Data Portal API (CKAN & Datastore API). Uses requests to fetch data, retries with tenacity, a validation gate that checks each payload before it is written, argparse for the CLI, and logging. A bash backfill script fetches historic data for the Carbon Intensity API while the NESO Data Portal accepts a range of dates (both ends inclusive).
+Ingestion scripts written in Python with associated tests to fetch JSON data from the NESO Carbon Intensity API and the NESO Data Portal API (CKAN & Datastore API). Uses requests to fetch data, retries with tenacity, a validation gate that checks each payload before it is written, argparse for the CLI, and logging. Backfills are run by calling the ingestion functions and giving a date range. Carbon Intensity dates are split into lengths of 14 days due to API limits.
 
 ### Next
 
-- Carbon Intensity API date range
 - Elexon API
 - DuckDB transformations
 

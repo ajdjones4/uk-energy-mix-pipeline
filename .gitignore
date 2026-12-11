@@ -222,6 +222,8 @@ data/raw/*
 !data/raw/.gitkeep
 data/curated/*
 !data/curated/.gitkeep
+data/transformed/*
+!data/transformed/.gitkeep
 
 #notebook - scripts i can mess with to get info out
 notebook/

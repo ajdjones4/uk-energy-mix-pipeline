@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             t0 = perf_counter()
             target = file_path(SOURCE_NAME, snapshot_date, start_date, end_date, name)
             sql_query = build_query(
-                cfg["resource_id"], cfg["datecol"], start_date, end_date
+                cfg["resource_id"], cfg["date_col"], start_date, end_date
             )
             params = {"sql": sql_query}
             r = fetch(SOURCE_URL, params=params)

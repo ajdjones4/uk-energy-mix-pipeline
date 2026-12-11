@@ -54,19 +54,19 @@ uv run pytest
 
 ## Usage
 
-Ingest a single day (defaults to today):
+Ingest carbon intensity data (defaults to TRAILING_WINDOW up to yesterday inclusive):
 
 ```bash
-uv run python -m uk_energy_mix.ingest.carbon_intensity 2026-10-25
+uv run python -m uk_energy_mix.ingest.carbon_intensity --start YYYY-MM-DD --end YYYY-MM-DD
 ```
 
-Backfill a date range (end date exclusive, defaults to today):
+Ingest neso generation data (defaults to TRAILING_WINDOW up to yesterday inclusive, deafult Dataset is ALL):
 
 ```bash
-./scripts/backfill.sh 2026-10-01 2026-11-01 2>&1 | tee logs/backfill_$(date -I).log
+uv run python -m uk_energy_mix.ingest.neso --dataset --start YYYY-MM-DD --end YYYY-MM-DD
 ```
 
-Raw responses land in `data/raw/<source>/<date>.json`. Re-running a date overwrites its file, so backfills are idempotent.
+Raw responses land in `data/raw/<source>/<dataset>/<ingest_date=>/<date>.json`. Re-running a date overwrites its file, so backfills are idempotent.
 
 ## Development
 
